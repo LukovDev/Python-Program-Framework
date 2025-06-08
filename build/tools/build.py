@@ -92,9 +92,19 @@ def main() -> None:
 
     # Копируем содержимое сборки и содержимое data папки в папку out:
     if os.path.isdir("dist/"):
-        shutil.copytree("dist/", "../out/", dirs_exist_ok=True)
+        flags_list = flags.split()
+        build_for_macos_app = sys.platform == "darwin" and console_disabled
+
+        # Если это макос и программа собирается в один файл, копируем только пакет программы:
+        if build_for_macos_app and ("--onefile" in flags_list or "-F" in flags_list):
+            shutil.copytree(f"dist/{program_name}.app", f"../out/{program_name}.app", dirs_exist_ok=True)
+        else: shutil.copytree("dist/", "../out/", dirs_exist_ok=True)
         shutil.rmtree("dist/")
-        shutil.copytree(f"../../{data_folder}", f"../out/{os.path.basename(os.path.normpath(data_folder))}")
+
+        # Копируем папку данных в папку out либо если это макос и собираем в один файл, то в пакет программы:
+        data_folder_name = os.path.basename(os.path.normpath(data_folder))
+        macappdir = f"../out/{program_name}.app/Contents/MacOS/{data_folder_name}"
+        shutil.copytree(f"../../{data_folder}", macappdir if build_for_macos_app else f"../out/{data_folder_name}")
 
     wait_active = False
     print("\rDone!"+' '*wait_text_len)
